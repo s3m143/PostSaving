@@ -26,7 +26,7 @@ function entRow(e, showAcc, bal) {
   const sch = e.Scheme ? byId(D.accounts, e.Scheme) : null, acc = byId(D.accounts, e.Account);
   const sub = [dmy(e.Date)];
   if (showAcc && acc) sub.push(accLabel(acc));
-  if (sch) sub.push(sch.Kind + ' ' + sch.Name);
+  if (sch) sub.push(sch.Kind + ' ' + sch.Name + (acc && sch.Person !== acc.Person ? ' (' + personName(sch.Person) + ')' : ''));
   if (e.Type === 'Nikasi') sub.push('Gaya: ' + (e.Dest || 'bataya nahi'));
   const note = String(e.Note || '').trim();
   return '<div class="rec" onclick="openEntry(\'' + e.ID + '\')"><div class="dot ' + cls + '"></div><div class="mid"><div class="t">' + esc(TLABEL[e.Type] || e.Type) + '</div><div class="s">' + esc(sub.join(' | ')) + '</div>' +
@@ -152,7 +152,7 @@ function rScheme(v, s) {
     row('Khuli', dmy(i.open)) + row('Rate', i.r + '%') + row('Samay', i.Y + ' saal') + row('Maturity date', dmy(i.matDate)) +
     (s.Kind === 'TD' ? row('Interest kaise milta hai', i.yearly ? 'Har saal' : 'Maturity par') : '') +
     row(i.closed ? 'Maturity value (andaaza)' : 'Maturity par milega (andaaza)', inr(i.matValue), i.yearly ? 'Aakhri saal ka interest + jama rakam' : '') +
-    row('Ab tak mila', inr(i.received)) + row('Savings account', sav ? esc(sav.Name) : 'Juda nahi') + '</div>' +
+    row('Ab tak mila', inr(i.received)) + row('Savings account', sav ? esc(accLabel(sav)) : 'Juda nahi') + '</div>' +
     '<div class="pgrid">' + (i.closed ? '' : '<button class="btn add" style="margin-top:0" onclick="openSchemeEntry(\'' + s.ID + '\',\'Premature\')">Samay se pehle band</button>') +
     '<button class="btn add" style="margin-top:0" onclick="openScheme(\'' + s.ID + '\')">Edit</button></div></div>';
   if (i.next) h += dueCard({ s: s, ev: i.next, days: daysTo(i.next.date) });

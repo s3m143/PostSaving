@@ -87,7 +87,7 @@ function openScheme(id, pid) {
     fld('Interest rate (% saal)', '<input type="number" inputmode="decimal" step="0.01" id="sc_rate" value="' + esc(s ? s.Rate : '') + '"><div class="hint">Jis quarter me khola, us waqt ka rate daalo.</div>') +
     fld('Kitne saal', '<select id="sc_years"></select>') +
     '<div id="sc_pw">' + fld('Interest kaise milta hai', '<select id="sc_payout">' + optsKV([['Yearly', 'Har saal savings me'], ['Maturity', 'Maturity par ek saath']], s ? s.Payout : 'Yearly') + '</select>') + '</div>' +
-    fld('Kis savings account se khola', '<select id="sc_link"></select>') +
+    fld('Kis savings account se khola (interest/maturity isi me aayega)', '<select id="sc_link"></select>') +
     (s ? '' : '<label class="chk"><input type="checkbox" id="sc_cut" checked>Savings se paisa kata (Scheme kholi ki entry banao)</label><div class="hint">Purani scheme jo app se pehle khuli thi, uske liye ise band kar do.</div>') +
     '<div id="err" class="err"></div><button class="btn" id="sv" onclick="saveScheme()">Save</button>' +
     (s ? '<button class="btn ghost" onclick="delScheme(\'' + s.ID + '\')">Delete</button>' : ''));
@@ -99,8 +99,10 @@ function schemeKind(keep) {
   $('sc_pw').style.display = k === 'TD' ? 'block' : 'none';
 }
 function fillLink() {
-  const s = FID ? byId(D.accounts, FID) : null, list = savAccounts().filter(a => a.Person === $('sc_person').value);
-  $('sc_link').innerHTML = list.length ? optsKV(list.map(a => [a.ID, a.Name]), s ? s.Link : list[0].ID) : '<option value="">Is person ka savings account nahi</option>';
+  // scheme kisi ke bhi naam ho sakti hai, par paisa kisi bhi savings account se aa-ja sakta hai. Us person ka apna savings account pehle dikhta hai.
+  const s = FID ? byId(D.accounts, FID) : null, pid = $('sc_person').value;
+  const list = savAccounts().sort((a, b) => (b.Person === pid) - (a.Person === pid));
+  $('sc_link').innerHTML = list.length ? optsKV(list.map(a => [a.ID, accLabel(a)]), s && s.Link ? s.Link : list[0].ID) : '<option value="">Pehle koi savings account jodo</option>';
 }
 async function saveScheme() {
   const person = $('sc_person').value, kind = $('sc_kind').value, name = $('sc_name').value.trim(), date = $('sc_date').value;
@@ -109,7 +111,7 @@ async function saveScheme() {
   if (!date) return showErr('Khulne ki date chuno');
   if (amt <= 0) return showErr('Sahi rakam daalo');
   if (rate <= 0) return showErr('Interest rate daalo');
-  if (!link) return showErr('Savings account chuno. Pehle us person ka savings account jodo');
+  if (!link) return showErr('Savings account chuno. Pehle koi savings account jodo');
   if (D.accounts.some(a => a.ID !== FID && a.Kind === kind && a.Person === person && String(a.Name).toLowerCase() === name.toLowerCase())) return showErr('Ye ' + kind + ' number pehle se hai');
   const b = $('sv'); b.disabled = true; b.textContent = 'Saving...';
   try {
@@ -182,7 +184,7 @@ function readSE() {
 function toggleWd() { $('e_destw').style.display = $('e_wd').checked ? 'block' : 'none'; }
 function drawSchemeEntry() {
   const s = byId(D.accounts, EF.Scheme), t = EF.Type;
-  let sv = savAccounts().filter(a => a.Person === s.Person); if (!sv.length) sv = savAccounts();
+  const sv = savAccounts();
   modal('<h3>' + esc(TLABEL[t]) + '</h3><div class="hint">' + esc(personName(s.Person)) + ' | ' + s.Kind + ' ' + esc(s.Name) + '</div>' +
     fld('Savings account me aaya', '<select id="e_acc">' + optsKV(sv.map(a => [a.ID, accLabel(a)]), EF.Account) + '</select>') +
     fld('Date', '<input type="date" id="e_date" value="' + esc(EF.Date) + '">') +
