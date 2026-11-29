@@ -1,6 +1,6 @@
 /* Service worker: app ki files phone me rakhta hai taaki bina internet ke khule.
    Jab bhi koi app file badlo ya nayi jodo: neeche CACHE ka number badhao (v1 -> v2) aur FILES me nayi file likho. */
-const CACHE = 'pos-v2';
+const CACHE = 'pos-v3';
 const FILES = ['./', './index.html', './style.css', './schema.js', './db.js', './core.js', './calc.js', './ui-screens.js', './ui-forms.js', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

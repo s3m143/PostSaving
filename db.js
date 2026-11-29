@@ -11,11 +11,6 @@ window.addEventListener('unhandledrejection', function (e) {
   if (t) t.textContent = m; else if (typeof toast === 'function') toast(m);
 });
 
-window.addEventListener('unhandledrejection', function (e) {
-  const m = e.reason && e.reason.message ? e.reason.message : String(e.reason);
-  if (typeof toast === 'function') toast('Error: ' + m);
-});
-
 const STORES = Object.keys(SCHEMA);
 const FIELDS = SCHEMA;
 const DB_NAME = 'pos_accounts', DB_VER = 1;   // naya table jodo to DB_VER badhao
@@ -26,7 +21,6 @@ function normRec(s, rec) {
   FIELDS[s].forEach(f => { if (NUMF.indexOf(f) < 0 && typeof rec[f] === 'number') rec[f] = String(rec[f]); });
   return rec;
 }
-const NUM_FIELDS = ['Amount', 'Rate', 'Years'];  // baaki sab columns text maane jaate hain (Sheet number bana deti hai, wapas text karte hain)
 const LS_URL = 'pos_url', LS_KEY = 'pos_key', LS_LAST = 'pos_last';
 
 let DB = null;
@@ -62,14 +56,6 @@ function metaSet(k, v) {
     const t = DB.transaction('meta', 'readwrite'); t.objectStore('meta').put(v, k);
     t.oncomplete = () => res(); t.onerror = () => rej(t.error);
   });
-}
-
-function normRec(r) {
-  Object.keys(r).forEach(k => {
-    if (k.charAt(0) === '_' || k === 'UpdatedAt' || k === 'Deleted' || NUM_FIELDS.indexOf(k) >= 0) return;
-    if (typeof r[k] === 'number') r[k] = String(r[k]);
-  });
-  return r;
 }
 
 async function loadAll() {
