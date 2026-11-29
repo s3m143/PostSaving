@@ -43,7 +43,7 @@ function openPerson(id) {
 function savePerson() {
   const name = $('p_name').value.trim();
   if (!name) return showErr('Naam likho');
-  if (D.people.some(p => p.ID !== FID && p.Name.toLowerCase() === name.toLowerCase())) return showErr('Ye naam pehle se hai');
+  if (D.people.some(p => p.ID !== FID && String(p.Name).toLowerCase() === name.toLowerCase())) return showErr('Ye naam pehle se hai');
   send('People', { ID: FID, Name: name, Phone: $('p_phone').value.trim(), Note: $('p_note').value.trim() });
 }
 function delPerson(id) {
@@ -65,7 +65,7 @@ function openSavings(id, pid) {
 function saveSavings() {
   const person = $('sa_person').value, name = $('sa_name').value.trim(), old = FID ? byId(D.accounts, FID) : null;
   if (!name) return showErr('Account number ya naam likho');
-  if (D.accounts.some(a => a.ID !== FID && a.Kind === 'Savings' && a.Person === person && a.Name.toLowerCase() === name.toLowerCase())) return showErr('Is person ka ye account pehle se hai');
+  if (D.accounts.some(a => a.ID !== FID && a.Kind === 'Savings' && a.Person === person && String(a.Name).toLowerCase() === name.toLowerCase())) return showErr('Is person ka ye account pehle se hai');
   send('Accounts', { ID: FID, Person: person, Kind: 'Savings', Name: name, OpenDate: old ? old.OpenDate : today(), Amount: num($('sa_open').value), Rate: '', Years: '', Payout: '', Link: '' });
 }
 function delSavings(id) {
@@ -110,7 +110,7 @@ async function saveScheme() {
   if (amt <= 0) return showErr('Sahi rakam daalo');
   if (rate <= 0) return showErr('Interest rate daalo');
   if (!link) return showErr('Savings account chuno. Pehle us person ka savings account jodo');
-  if (D.accounts.some(a => a.ID !== FID && a.Kind === kind && a.Person === person && a.Name.toLowerCase() === name.toLowerCase())) return showErr('Ye ' + kind + ' number pehle se hai');
+  if (D.accounts.some(a => a.ID !== FID && a.Kind === kind && a.Person === person && String(a.Name).toLowerCase() === name.toLowerCase())) return showErr('Ye ' + kind + ' number pehle se hai');
   const b = $('sv'); b.disabled = true; b.textContent = 'Saving...';
   try {
     const cut = $('sc_cut') && $('sc_cut').checked;
@@ -235,7 +235,7 @@ function openHeads() {
 async function saveHead() {
   const name = $('h_name').value.trim();
   if (!name) return showErr('Naam likho');
-  if (D.heads.some(h => h.Name.toLowerCase() === name.toLowerCase())) return showErr('Ye option pehle se hai');
+  if (D.heads.some(h => String(h.Name).toLowerCase() === name.toLowerCase())) return showErr('Ye option pehle se hai');
   await saveLocal('Heads', { Name: name }); openHeads(); render();
 }
 async function delHead(id) { await deleteLocal('Heads', id); openHeads(); render(); }

@@ -4,11 +4,29 @@ window.onerror = function (msg, src, line) {
   const v = document.getElementById('view');
   if (v) v.innerHTML = '<div class="empty">Error: ' + String(msg) + ' (line ' + line + ')</div>';
 };
+// koi bhi button ka kaam beech me ruk jaye to chup-chap fail na ho, error dikhe
+window.addEventListener('unhandledrejection', function (e) {
+  const m = 'Error: ' + String((e.reason && e.reason.message) || e.reason);
+  const t = document.getElementById('err');
+  if (t) t.textContent = m; else if (typeof toast === 'function') toast(m);
+});
+
+window.addEventListener('unhandledrejection', function (e) {
+  const m = e.reason && e.reason.message ? e.reason.message : String(e.reason);
+  if (typeof toast === 'function') toast('Error: ' + m);
+});
 
 const STORES = Object.keys(SCHEMA);
 const FIELDS = SCHEMA;
 const DB_NAME = 'pos_accounts', DB_VER = 1;   // naya table jodo to DB_VER badhao
 const K = s => s.toLowerCase();               // People -> people
+// Sheet account number jaise text ko number bana deti hai. Sirf ye columns number hain, baaki sab hamesha text.
+const NUMF = ['Amount', 'Rate', 'Years'];
+function normRec(s, rec) {
+  FIELDS[s].forEach(f => { if (NUMF.indexOf(f) < 0 && typeof rec[f] === 'number') rec[f] = String(rec[f]); });
+  return rec;
+}
+const NUM_FIELDS = ['Amount', 'Rate', 'Years'];  // baaki sab columns text maane jaate hain (Sheet number bana deti hai, wapas text karte hain)
 const LS_URL = 'pos_url', LS_KEY = 'pos_key', LS_LAST = 'pos_last';
 
 let DB = null;
@@ -46,10 +64,18 @@ function metaSet(k, v) {
   });
 }
 
+function normRec(r) {
+  Object.keys(r).forEach(k => {
+    if (k.charAt(0) === '_' || k === 'UpdatedAt' || k === 'Deleted' || NUM_FIELDS.indexOf(k) >= 0) return;
+    if (typeof r[k] === 'number') r[k] = String(r[k]);
+  });
+  return r;
+}
+
 async function loadAll() {
   for (const s of STORES) {
     ALL[s] = {};
-    (await dbAll(s)).forEach(o => { ALL[s][o.ID] = o; });
+    (await dbAll(s)).forEach(o => { ALL[s][o.ID] = normRec(s, o); });
   }
   refreshD();
 }
@@ -153,6 +179,7 @@ async function syncNow(manual) {
         const rec = {};
         FIELDS[s].forEach(f => { rec[f] = it[f] === undefined ? '' : it[f]; });
         rec.Deleted = it.Deleted ? 1 : 0; rec.UpdatedAt = it.UpdatedAt || 0; rec._dirty = 0; rec._v = 0;
+        normRec(s, rec);
         ALL[s][rec.ID] = rec; batch.push(rec);
       });
       if (batch.length) await dbPutMany(s, batch);
