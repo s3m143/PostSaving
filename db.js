@@ -11,13 +11,14 @@ window.addEventListener('unhandledrejection', function (e) {
   if (t) t.textContent = m; else if (typeof toast === 'function') toast(m);
 });
 
+const APP_VER = 'v4';   // Settings me dikhta hai, taaki pata chale kaun si file chal rahi hai
 const STORES = Object.keys(SCHEMA);
 const FIELDS = SCHEMA;
 const DB_NAME = 'pos_accounts', DB_VER = 1;   // naya table jodo to DB_VER badhao
 const K = s => s.toLowerCase();               // People -> people
 // Sheet account number jaise text ko number bana deti hai. Sirf ye columns number hain, baaki sab hamesha text.
 const NUMF = ['Amount', 'Rate', 'Years'];
-function normRec(s, rec) {
+function fixText(s, rec) {
   FIELDS[s].forEach(f => { if (NUMF.indexOf(f) < 0 && typeof rec[f] === 'number') rec[f] = String(rec[f]); });
   return rec;
 }
@@ -61,7 +62,7 @@ function metaSet(k, v) {
 async function loadAll() {
   for (const s of STORES) {
     ALL[s] = {};
-    (await dbAll(s)).forEach(o => { ALL[s][o.ID] = normRec(s, o); });
+    (await dbAll(s)).forEach(o => { ALL[s][o.ID] = fixText(s, o); });
   }
   refreshD();
 }
@@ -69,7 +70,7 @@ async function loadAll() {
 // D = screens ke liye: sirf jo delete nahi hue
 function refreshD() {
   STORES.forEach(s => {
-    D[K(s)] = Object.values(ALL[s]).filter(o => !o.Deleted).sort((a, b) => a.ID < b.ID ? -1 : 1);
+    D[K(s)] = Object.values(ALL[s]).filter(o => o && typeof o === 'object' && o.ID && !o.Deleted).sort((a, b) => a.ID < b.ID ? -1 : 1);
   });
 }
 
@@ -165,7 +166,7 @@ async function syncNow(manual) {
         const rec = {};
         FIELDS[s].forEach(f => { rec[f] = it[f] === undefined ? '' : it[f]; });
         rec.Deleted = it.Deleted ? 1 : 0; rec.UpdatedAt = it.UpdatedAt || 0; rec._dirty = 0; rec._v = 0;
-        normRec(s, rec);
+        fixText(s, rec);
         ALL[s][rec.ID] = rec; batch.push(rec);
       });
       if (batch.length) await dbPutMany(s, batch);

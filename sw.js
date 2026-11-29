@@ -1,10 +1,15 @@
 /* Service worker: app ki files phone me rakhta hai taaki bina internet ke khule.
-   Jab bhi koi app file badlo ya nayi jodo: neeche CACHE ka number badhao (v1 -> v2) aur FILES me nayi file likho. */
-const CACHE = 'pos-v3';
+   Ab ye pehle internet se NAYI file lata hai (purani cache me atakti nahi), internet na ho tabhi cache se kholta hai.
+   Nayi file jodo to neeche FILES me likho. Badlav ke baad CACHE ka number bhi badha do. */
+const CACHE = 'pos-v4';
 const FILES = ['./', './index.html', './style.css', './schema.js', './db.js', './core.js', './calc.js', './ui-screens.js', './ui-forms.js', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(CACHE)
+      .then(c => Promise.all(FILES.map(f => fetch(new Request(f, { cache: 'reload' })).then(r => { if (!r.ok) throw new Error(f); return c.put(f, r); }))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', e => {
@@ -14,11 +19,10 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
-  e.respondWith(caches.match(r, { ignoreSearch: true }).then(hit => {
-    const net = fetch(r).then(res => {
+  e.respondWith(
+    fetch(r, { cache: 'no-cache' }).then(res => {
       if (res && res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r, cp)); }
       return res;
-    }).catch(() => hit);
-    return hit || net;
-  }));
+    }).catch(() => caches.match(r, { ignoreSearch: true }).then(h => h || caches.match('./index.html')))
+  );
 });

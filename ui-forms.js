@@ -243,7 +243,7 @@ async function delHead(id) { await deleteLocal('Heads', id); openHeads(); render
 /* ---------- settings ---------- */
 function openSettings() {
   const c = cfg(), last = Number(localStorage.getItem(LS_LAST)) || 0;
-  modal('<h3>Settings</h3><div class="hint">Status: ' + esc(statusText()) + (lastErr ? ' (' + esc(lastErr) + ')' : '') + '</div>' +
+  modal('<h3>Settings</h3><div class="hint">App version: ' + APP_VER + ' | Status: ' + esc(statusText()) + (lastErr ? ' (' + esc(lastErr) + ')' : '') + '</div>' +
     fld('Sync URL (Apps Script Web app URL)', '<input type="url" id="s_url" value="' + esc(c.url) + '" autocapitalize="off" autocomplete="off">') +
     fld('Secret key', '<input type="password" id="s_key" value="' + esc(c.key) + '" autocomplete="off">') +
     '<div class="hint">Aakhri sync: ' + (last ? new Date(last).toLocaleString('en-IN') : 'kabhi nahi') + ' | Pending: ' + pendingCount() + '</div>' +
