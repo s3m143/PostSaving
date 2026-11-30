@@ -1,7 +1,7 @@
 /* ui-screens.js - saari screens (sirf dikhane ka kaam; hisaab calc.js me hai) */
 const PAL = ['#0f3d3e', '#e8a33d', '#b83a2e', '#3b5ba5', '#1e7b4f', '#8a5a9e', '#7d8b84'];
 
-function viewPerson(id) { S.tab = 'people'; S.person = id; S.acc = ''; render(); window.scrollTo(0, 0); }
+function viewPerson(id) { S.tab = 'people'; S.person = id; S.acc = ''; pushNav(); render(); window.scrollTo(0, 0); }
 
 /* ---------- chhote tukde ---------- */
 function pieHtml(by, title) {
@@ -90,7 +90,7 @@ function rPerson(v) {
   const p = byId(D.people, S.person), t = personTotals(p.ID);
   const sv = savAccounts().filter(a => a.Person === p.ID), sc = schemeList().filter(a => a.Person === p.ID);
   const act = sc.filter(s => !schemeInfo(s).closed).sort((a, b) => schemeInfo(a).matDate.localeCompare(schemeInfo(b).matDate)), cl = sc.filter(s => schemeInfo(s).closed);
-  let h = '<button class="link" onclick="S.person=\'\';render()">&larr; Sab log</button>';
+  let h = '<button class="link" onclick="goBack()">&larr; Sab log</button>';
   h += '<div class="card"><div class="row"><b>' + esc(p.Name) + '</b><button class="link" onclick="openPerson(\'' + p.ID + '\')">Edit</button></div>' +
     (p.Phone || p.Note ? '<div class="sub">' + esc([p.Phone, p.Note].filter(Boolean).join(' | ')) + '</div>' : '') +
     '<div class="two2" style="margin-top:10px"><div>Savings me<b>' + inr(t.sav) + '</b></div><div>Schemes me<b>' + inr(t.inv) + '</b></div></div></div>';

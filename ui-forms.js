@@ -266,6 +266,7 @@ async function saveSettings() {
 /* ---------- start ---------- */
 (async function boot() {
   buildNav();
+  history.replaceState({ tab: 'home', person: '', acc: '', d: 0 }, '');
   try { DB = await openDB(); await loadAll(); }
   catch (e) { $('view').innerHTML = '<div class="empty">Storage error: ' + esc(e.message || e) + '</div>'; return; }
   render(); updateStatus();

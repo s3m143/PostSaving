@@ -11,7 +11,7 @@ window.addEventListener('unhandledrejection', function (e) {
   if (t) t.textContent = m; else if (typeof toast === 'function') toast(m);
 });
 
-const APP_VER = 'v5';   // Settings me dikhta hai, taaki pata chale kaun si file chal rahi hai
+const APP_VER = 'v6';   // Settings me dikhta hai, taaki pata chale kaun si file chal rahi hai
 const STORES = Object.keys(SCHEMA);
 const FIELDS = SCHEMA;
 const DB_NAME = 'pos_accounts', DB_VER = 1;   // naya table jodo to DB_VER badhao

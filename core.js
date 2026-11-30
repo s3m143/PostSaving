@@ -25,8 +25,35 @@ function opts(list, sel) { return list.map(x => '<option value="' + esc(x) + '"'
 function optsKV(list, sel) { return list.map(x => '<option value="' + esc(x[0]) + '"' + (x[0] === sel ? ' selected' : '') + '>' + esc(x[1]) + '</option>').join(''); }
 function fld(label, inner) { return '<label class="f">' + label + '</label>' + inner; }
 function toast(m) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 2600); }
-function modal(h) { $('sheet').innerHTML = h; $('ov').classList.add('show'); }
-function closeModal() { $('ov').classList.remove('show'); }
+/* ---------- phone ka back button ----------
+   Har nayi screen/popup history me jodta hai, isliye back dabane par pichli screen par jaate hain (app band nahi hoti).
+   Home par back dabane par hi app band hogi. */
+let MODAL = false, SKIP = 0;
+const snap = () => ({ tab: S.tab, person: S.person, acc: S.acc });
+function pushNav() {
+  const cur = history.state || { d: 0 }, sn = snap();
+  if (!cur.m && cur.tab === sn.tab && cur.person === sn.person && cur.acc === sn.acc) return;
+  sn.d = (cur.d || 0) + 1;
+  history.pushState(sn, '');
+}
+function goBack() {
+  if (history.state && history.state.d > 0) history.back();
+  else { S.person = ''; S.acc = ''; S.ledMonth = ''; render(); }
+}
+function modal(h) {
+  if (!MODAL) { MODAL = true; history.pushState(Object.assign(snap(), { d: (history.state && history.state.d) || 0, m: 1 }), ''); }
+  $('sheet').innerHTML = h; $('ov').classList.add('show');
+}
+function closeModal() {
+  $('ov').classList.remove('show');
+  if (MODAL) { MODAL = false; SKIP++; history.back(); setTimeout(() => { SKIP = 0; }, 400); }
+}
+window.addEventListener('popstate', e => {
+  if (SKIP) { SKIP--; return; }
+  if (MODAL) { MODAL = false; $('ov').classList.remove('show'); return; }   // popup khula ho to back sirf use band karta hai
+  const st = e.state;
+  if (st && st.tab) { S.tab = st.tab; S.person = st.person || ''; S.acc = st.acc || ''; S.ledMonth = ''; render(); window.scrollTo(0, 0); }
+});
 function showErr(m) { if ($('err')) $('err').textContent = m; else toast(m); }
 
 /* ---------- navigation ---------- */
@@ -37,9 +64,9 @@ function buildNav() {
     '<button class="fab" onclick="openAddMenu()" aria-label="Add">+</button>' + NAV.slice(half).map(mk).join('');
 }
 
-function go(t) { S.tab = t; S.person = ''; S.acc = ''; render(); window.scrollTo(0, 0); }
-function openAcc(id) { S.acc = id; render(); window.scrollTo(0, 0); }
-function backAcc() { S.acc = ''; S.ledMonth = ''; render(); }
+function go(t) { S.tab = t; S.person = ''; S.acc = ''; pushNav(); render(); window.scrollTo(0, 0); }
+function openAcc(id) { S.acc = id; pushNav(); render(); window.scrollTo(0, 0); }
+function backAcc() { goBack(); }
 
 function render() {
   const v = $('view');
