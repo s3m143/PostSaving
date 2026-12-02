@@ -1,7 +1,7 @@
 /* core.js - chhote helpers, screen router aur navigation.
    NAYI SCREEN jodna ho: (1) ui-screens.js me function likho, (2) SCREENS['naam'] = function me register karo,
    (3) neeche NAV list me ['naam','Label'] jodo. Bas. */
-const S = { tab: 'home', person: '', acc: '', month: '', nikMonth: '', nikDest: '', ledMonth: '' };
+const S = { tab: 'home', person: '', acc: '', pb: '', pbFrom: '', pbTo: '', month: '', nikMonth: '', nikDest: '', ledMonth: '' };
 const SCREENS = {};
 const NAV = [['home', 'Home'], ['people', 'People'], ['schemes', 'Schemes'], ['nikasi', 'Nikasi']];
 
@@ -29,16 +29,16 @@ function toast(m) { const t = $('toast'); t.textContent = m; t.style.display = '
    Har nayi screen/popup history me jodta hai, isliye back dabane par pichli screen par jaate hain (app band nahi hoti).
    Home par back dabane par hi app band hogi. */
 let MODAL = false, SKIP = 0;
-const snap = () => ({ tab: S.tab, person: S.person, acc: S.acc });
+const snap = () => ({ tab: S.tab, person: S.person, acc: S.acc, pb: S.pb });
 function pushNav() {
   const cur = history.state || { d: 0 }, sn = snap();
-  if (!cur.m && cur.tab === sn.tab && cur.person === sn.person && cur.acc === sn.acc) return;
+  if (!cur.m && cur.tab === sn.tab && cur.person === sn.person && cur.acc === sn.acc && (cur.pb || '') === (sn.pb || '')) return;
   sn.d = (cur.d || 0) + 1;
   history.pushState(sn, '');
 }
 function goBack() {
   if (history.state && history.state.d > 0) history.back();
-  else { S.person = ''; S.acc = ''; S.ledMonth = ''; render(); }
+  else { S.person = ''; S.acc = ''; S.pb = ''; S.ledMonth = ''; render(); }
 }
 function modal(h) {
   if (!MODAL) { MODAL = true; history.pushState(Object.assign(snap(), { d: (history.state && history.state.d) || 0, m: 1 }), ''); }
@@ -52,7 +52,7 @@ window.addEventListener('popstate', e => {
   if (SKIP) { SKIP--; return; }
   if (MODAL) { MODAL = false; $('ov').classList.remove('show'); return; }   // popup khula ho to back sirf use band karta hai
   const st = e.state;
-  if (st && st.tab) { S.tab = st.tab; S.person = st.person || ''; S.acc = st.acc || ''; S.ledMonth = ''; render(); window.scrollTo(0, 0); }
+  if (st && st.tab) { S.tab = st.tab; S.person = st.person || ''; S.acc = st.acc || ''; S.pb = st.pb || ''; S.ledMonth = ''; render(); window.scrollTo(0, 0); }
 });
 function showErr(m) { if ($('err')) $('err').textContent = m; else toast(m); }
 
@@ -64,13 +64,14 @@ function buildNav() {
     '<button class="fab" onclick="openAddMenu()" aria-label="Add">+</button>' + NAV.slice(half).map(mk).join('');
 }
 
-function go(t) { S.tab = t; S.person = ''; S.acc = ''; pushNav(); render(); window.scrollTo(0, 0); }
-function openAcc(id) { S.acc = id; pushNav(); render(); window.scrollTo(0, 0); }
+function go(t) { S.tab = t; S.person = ''; S.acc = ''; S.pb = ''; pushNav(); render(); window.scrollTo(0, 0); }
+function openAcc(id) { S.acc = id; S.pb = ''; pushNav(); render(); window.scrollTo(0, 0); }
+function openPassbook() { S.pb = 1; pushNav(); render(); window.scrollTo(0, 0); }
 function backAcc() { goBack(); }
 
 function render() {
-  const v = $('view');
-  if (S.acc && byId(D.accounts, S.acc)) rAccount(v, byId(D.accounts, S.acc));
-  else { S.acc = ''; (SCREENS[S.tab] || SCREENS.home)(v); }
+  const v = $('view'), a = S.acc ? byId(D.accounts, S.acc) : null;
+  if (a) { if (S.pb && a.Kind === 'Savings') rPassbook(v, a); else rAccount(v, a); }
+  else { S.acc = ''; S.pb = ''; (SCREENS[S.tab] || SCREENS.home)(v); }
   document.querySelectorAll('nav button[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
 }

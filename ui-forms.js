@@ -84,7 +84,7 @@ function openScheme(id, pid) {
     fld('Account / certificate number', '<input type="text" id="sc_name" maxlength="40" value="' + esc(s ? s.Name : '') + '">') +
     fld('Khulne ki date', '<input type="date" id="sc_date" value="' + esc(s ? String(s.OpenDate).slice(0, 10) : today()) + '">') +
     fld('Jama rakam (₹)', '<input type="number" inputmode="decimal" step="0.01" id="sc_amt" value="' + esc(s ? s.Amount : '') + '">') +
-    fld('Interest rate (% saal)', '<input type="number" inputmode="decimal" step="0.01" id="sc_rate" value="' + esc(s ? s.Rate : '') + '"><div class="hint">Jis quarter me khola, us waqt ka rate daalo.</div>') +
+    fld('Interest rate (% saal)', '<input type="number" inputmode="decimal" step="0.01" id="sc_rate" value="' + esc(s ? s.Rate : '') + '" oninput="effHint()"><div class="hint">Jis quarter me khola, us waqt ka rate daalo.</div><div class="hint" id="sc_eff"></div>') +
     fld('Kitne saal', '<select id="sc_years"></select>') +
     '<div id="sc_pw">' + fld('Interest kaise milta hai', '<select id="sc_payout">' + optsKV([['Yearly', 'Har saal savings me'], ['Maturity', 'Maturity par ek saath']], s ? s.Payout : 'Yearly') + '</select>') + '</div>' +
     fld('Kis savings account se khola (interest/maturity isi me aayega)', '<select id="sc_link"></select>') +
@@ -97,6 +97,12 @@ function schemeKind(keep) {
   const k = $('sc_kind').value, list = k === 'NSC' ? ['5'] : TD_YEARS.map(String), cur = keep || $('sc_years').value;
   $('sc_years').innerHTML = opts(list, list.indexOf(cur) >= 0 ? cur : list[0]);
   $('sc_pw').style.display = k === 'TD' ? 'block' : 'none';
+  effHint();
+}
+// TD me interest har quarter judta hai, isliye asli saalana return daale hue rate se thoda zyada hota hai
+function effHint() {
+  const k = $('sc_kind').value, r = num($('sc_rate').value);
+  $('sc_eff').textContent = !r ? '' : k === 'TD' ? 'Asli saalana return: ' + round2((Math.pow(1 + r / 400, 4) - 1) * 100) + '% (har quarter interest judta hai)' : 'NSC me interest saal me ek baar judta hai, asli return: ' + r + '%';
 }
 function fillLink() {
   // scheme kisi ke bhi naam ho sakti hai, par paisa kisi bhi savings account se aa-ja sakta hai. Us person ka apna savings account pehle dikhta hai.
@@ -169,40 +175,64 @@ function saveEntry() {
   send('Entries', { ID: EF.ID, Date: EF.Date, Account: EF.Account, Type: EF.Type, Amount: amt, Scheme: EF.Scheme || '', Dest: EF.Type === 'Nikasi' ? EF.Dest : '', Note: (EF.Note || '').trim() });
 }
 
-/* ---------- "Aa gaya": scheme ka interest / maturity / samay se pehle band ---------- */
+/* ---------- "Aa gaya": interest / maturity (principal aur interest ki alag alag entry) / samay se pehle band ---------- */
 function openSchemeEntry(sid, type) {
   const s = byId(D.accounts, sid), i = schemeInfo(s), nx = i.next;
   if (!type) { if (!nx) return toast('Is scheme me ab koi paisa baaki nahi'); type = nx.type; }
   EF = { Scheme: sid, Type: type, Account: s.Link || '', Date: (type !== 'Premature' && nx && nx.date <= today()) ? nx.date : today(),
-    Amount: type === 'Premature' ? '' : (nx ? nx.est : ''), Dest: '', Note: '', wd: type === 'Interest' };
+    Amount: type === 'Interest' && nx ? nx.int : '', Int: type === 'Maturity' && nx ? nx.int : '', Prin: i.P,
+    Dest: '', Note: '', wd: type !== 'Premature', wdp: false };
   drawSchemeEntry();
 }
 function readSE() {
-  EF.Date = $('e_date').value || EF.Date; EF.Amount = $('e_amt').value; EF.Account = $('e_acc').value; EF.Note = $('e_note').value;
-  EF.wd = $('e_wd').checked; if ($('e_dest')) EF.Dest = $('e_dest').value;
+  EF.Date = $('e_date').value || EF.Date; EF.Account = $('e_acc').value; EF.Note = $('e_note').value; EF.wd = $('e_wd').checked;
+  if ($('e_wdp')) EF.wdp = $('e_wdp').checked;
+  if ($('e_amt')) EF.Amount = $('e_amt').value;
+  if ($('e_int')) EF.Int = $('e_int').value;
+  if ($('e_prin')) EF.Prin = $('e_prin').value;
+  if ($('e_dest')) EF.Dest = $('e_dest').value;
 }
-function toggleWd() { $('e_destw').style.display = $('e_wd').checked ? 'block' : 'none'; }
+function toggleWd() { $('e_destw').style.display = ($('e_wd').checked || ($('e_wdp') && $('e_wdp').checked)) ? 'block' : 'none'; }
 function drawSchemeEntry() {
-  const s = byId(D.accounts, EF.Scheme), t = EF.Type;
-  const sv = savAccounts();
-  modal('<h3>' + esc(TLABEL[t]) + '</h3><div class="hint">' + esc(personName(s.Person)) + ' | ' + s.Kind + ' ' + esc(s.Name) + '</div>' +
-    fld('Savings account me aaya', '<select id="e_acc">' + optsKV(sv.map(a => [a.ID, accLabel(a)]), EF.Account) + '</select>') +
-    fld('Date', '<input type="date" id="e_date" value="' + esc(EF.Date) + '">') +
-    fld('Kitna aaya (₹)', '<input type="number" inputmode="decimal" step="0.01" id="e_amt" value="' + esc(EF.Amount) + '"><div class="hint">' + (t === 'Premature' ? 'Band karne par jo paisa mila wo daalo. Ye entry se scheme band ho jayegi.' : 'Ye andaaza hai. Post office se jo asli aaya wo daalo.') + '</div>') +
-    '<label class="chk"><input type="checkbox" id="e_wd" onchange="toggleWd()"' + (EF.wd ? ' checked' : '') + '>Usi din nikaal liya</label>' +
-    '<div id="e_destw" style="display:' + (EF.wd ? 'block' : 'none') + '">' + fld('Kahan gaya / kisko diya', destSelect(EF.Dest)) + '</div>' +
-    fld('Note', '<input type="text" id="e_note" maxlength="120" value="' + esc(EF.Note) + '">') +
-    '<div id="err" class="err"></div><button class="btn" id="sv" onclick="saveSchemeEntry()">Save</button>');
+  const s = byId(D.accounts, EF.Scheme), t = EF.Type, two = t !== 'Interest', showD = EF.wd || EF.wdp;
+  let h = '<h3>' + (t === 'Interest' ? 'Interest aaya' : t === 'Premature' ? 'Samay se pehle band' : 'Maturity: principal aur interest') + '</h3><div class="hint">' + esc(personName(s.Person)) + ' | ' + s.Kind + ' ' + esc(s.Name) + '</div>';
+  h += fld('Savings account me aaya', '<select id="e_acc">' + optsKV(savAccounts().map(a => [a.ID, accLabel(a)]), EF.Account) + '</select>');
+  h += fld('Date', '<input type="date" id="e_date" value="' + esc(EF.Date) + '">');
+  if (!two) {
+    h += fld('Interest kitna aaya (₹)', '<input type="number" inputmode="decimal" step="0.01" id="e_amt" value="' + esc(EF.Amount) + '"><div class="hint">Ye andaaza hai. Post office se jo asli aaya wo daalo.</div>');
+    h += '<label class="chk"><input type="checkbox" id="e_wd" onchange="toggleWd()"' + (EF.wd ? ' checked' : '') + '>Usi din nikaal liya</label>';
+  } else {
+    h += fld('Interest (₹)', '<input type="number" inputmode="decimal" step="0.01" id="e_int" value="' + esc(EF.Int) + '"><div class="hint">' + (t === 'Premature' ? 'Jo interest mila wo daalo, na mila ho to khali chhodo.' : 'Ye andaaza hai. Post office se jo asli aaya wo daalo.') + '</div>');
+    h += fld('Principal wapas (₹)', '<input type="number" inputmode="decimal" step="0.01" id="e_prin" value="' + esc(EF.Prin) + '"><div class="hint">Jama rakam jo wapas aayi. Principal aur interest ki alag alag entry banegi. Principal aane par scheme band ho jayegi.</div>');
+    h += '<label class="chk"><input type="checkbox" id="e_wd" onchange="toggleWd()"' + (EF.wd ? ' checked' : '') + '>Interest usi din nikaal liya</label>';
+    h += '<label class="chk"><input type="checkbox" id="e_wdp" onchange="toggleWd()"' + (EF.wdp ? ' checked' : '') + '>Principal bhi usi din nikaal liya</label>';
+  }
+  h += '<div id="e_destw" style="display:' + (showD ? 'block' : 'none') + '">' + fld('Kahan gaya / kisko diya', destSelect(EF.Dest)) + '</div>';
+  h += fld('Note', '<input type="text" id="e_note" maxlength="120" value="' + esc(EF.Note) + '">');
+  h += '<div id="err" class="err"></div><button class="btn" id="sv" onclick="saveSchemeEntry()">Save</button>';
+  modal(h);
 }
 async function saveSchemeEntry() {
   readSE();
-  const s = byId(D.accounts, EF.Scheme), amt = num(EF.Amount);
-  if (amt <= 0) return showErr('Sahi rakam daalo');
+  const s = byId(D.accounts, EF.Scheme), t = EF.Type, two = t !== 'Interest';
   if (!EF.Account) return showErr('Savings account chuno');
+  const note = [t === 'Premature' ? 'Samay se pehle band' : '', (EF.Note || '').trim()].filter(Boolean).join(' | ');
+  const mk = (type, amt) => ({ Date: EF.Date, Account: EF.Account, Type: type, Amount: amt, Scheme: EF.Scheme, Dest: '', Note: note });
+  const list = [], wd = [];
+  if (!two) {
+    const a = num(EF.Amount); if (a <= 0) return showErr('Sahi rakam daalo');
+    list.push(mk('Interest', a)); if (EF.wd) wd.push(['Interest', a]);
+  } else {
+    const it = num(EF.Int), pr = num(EF.Prin);
+    if (pr <= 0) return showErr('Principal wapas ki rakam daalo');
+    if (it < 0) return showErr('Interest sahi daalo');
+    if (it > 0) { list.push(mk('Interest', it)); if (EF.wd) wd.push(['Interest', it]); }
+    list.push(mk('Principal', pr)); if (EF.wdp) wd.push(['Principal', pr]);
+  }
   const b = $('sv'); b.disabled = true; b.textContent = 'Saving...';
   try {
-    await put('Entries', { Date: EF.Date, Account: EF.Account, Type: EF.Type, Amount: amt, Scheme: EF.Scheme, Dest: '', Note: (EF.Note || '').trim() });
-    if (EF.wd) await put('Entries', { Date: EF.Date, Account: EF.Account, Type: 'Nikasi', Amount: amt, Scheme: '', Dest: EF.Dest, Note: 'Nikala: ' + TLABEL[EF.Type] + ' (' + s.Kind + ' ' + s.Name + ')' });
+    for (const e of list) await put('Entries', e);
+    for (const w of wd) await put('Entries', { Date: EF.Date, Account: EF.Account, Type: 'Nikasi', Amount: w[1], Scheme: '', Dest: EF.Dest, Note: 'Nikala: ' + w[0] + ' (' + s.Kind + ' ' + s.Name + ')' });
     closeModal(); render(); toast('Save ho gaya');
   } catch (e) { b.disabled = false; b.textContent = 'Save'; showErr(e.message || String(e)); }
 }

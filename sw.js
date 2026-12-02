@@ -1,7 +1,7 @@
 /* Service worker: app ki files phone me rakhta hai taaki bina internet ke khule.
    Ab ye pehle internet se NAYI file lata hai (purani cache me atakti nahi), internet na ho tabhi cache se kholta hai.
    Nayi file jodo to neeche FILES me likho. Badlav ke baad CACHE ka number bhi badha do. */
-const CACHE = 'pos-v6';
+const CACHE = 'pos-v7';
 const FILES = ['./', './index.html', './style.css', './schema.js', './db.js', './core.js', './calc.js', './ui-screens.js', './ui-forms.js', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

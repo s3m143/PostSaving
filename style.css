@@ -83,3 +83,13 @@ nav .fab{background:var(--sun);color:#2b1c00;font-size:30px;line-height:1;width:
 .two2 b{display:block;font-size:18px;color:var(--tx);margin-top:2px}
 .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .pgrid .btn{margin-top:0;padding:12px 6px;font-size:13.5px}
+
+.pbw{overflow-x:auto;background:#fff;border:1px solid var(--bd);border-radius:12px}
+table.pb{width:100%;border-collapse:collapse;font-size:11.5px}
+.pb th{background:var(--ink);color:#fff;font-weight:600;padding:7px 5px;text-align:left;white-space:nowrap}
+.pb td{padding:7px 5px;border-top:1px solid var(--bd);vertical-align:top}
+.pb .r{text-align:right;white-space:nowrap}
+.pb small{display:block;color:var(--mu);font-size:10.5px;word-break:break-word}
+.pb tr.op td,.pb tr.tot td{background:#faf5ef;font-weight:700}
+.pb .dr{color:var(--exp)}.pb .cr{color:var(--inc)}
+@media print{header,nav,#toast,#ov,.noprint{display:none!important}body{background:#fff;padding:0}main{max-width:none;padding:0}.pbw{border:0;overflow:visible}.pb th{background:#eee!important;color:#000!important}.card{border:0;padding:0 0 6px}}
