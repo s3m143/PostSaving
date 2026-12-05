@@ -3,6 +3,7 @@
    Dhyan rahe: ye app kholne se rokta hai. Phone ka apna screen lock bhi lagakar rakho. */
 const PIN_KEYS = ['pos_pin', 'pos_pin_salt', 'pos_pin_len', 'pos_pin_fail', 'pos_pin_until'];
 const LK = { buf: '', hiddenAt: 0, timer: 0 };
+let LOCKED = false;   // core.js ka back button isse dekhta hai: lock screen par back se kuch nahi badalta
 const pinSet = () => !!localStorage.getItem('pos_pin');
 const pinLen = () => Number(localStorage.getItem('pos_pin_len')) || 4;
 const lockMs = () => { const v = localStorage.getItem('pos_lock_ms'); return v === null ? 60000 : (Number(v) || 0); };
@@ -39,9 +40,9 @@ function lkTick() {
 }
 function showLock() {
   if (!pinSet()) return;
-  LK.buf = ''; $('lock').classList.add('show'); $('lk_rec').innerHTML = ''; lkDots(); lkTick();
+  LOCKED = true; LK.buf = ''; $('lock').classList.add('show'); $('lk_rec').innerHTML = ''; lkDots(); lkTick();
 }
-function hideLock() { LK.buf = ''; clearInterval(LK.timer); $('lock').classList.remove('show'); }
+function hideLock() { LOCKED = false; LK.buf = ''; clearInterval(LK.timer); $('lock').classList.remove('show'); }
 
 async function lkKey(k) {
   if (lkBlock() > 0) return;

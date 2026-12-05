@@ -280,7 +280,7 @@ function openSettings() {
     fld('Secret key', '<input type="password" id="s_key" value="' + esc(c.key) + '" autocomplete="off">') +
     '<div class="hint">Aakhri sync: ' + (last ? new Date(last).toLocaleString('en-IN') : 'kabhi nahi') + ' | Pending: ' + pendingCount() + '</div>' +
     '<div id="err" class="err"></div><button class="btn" id="sv" onclick="saveSettings()">Save aur abhi sync karo</button>' +
-    lockSettingsHtml() + '<button class="btn add" onclick="openPinMenu()">App lock (PIN): ' + (pinSet() ? 'chalu' : 'band') + '</button>' +
+    '<button class="btn add" onclick="openPinMenu()">App lock (PIN): ' + (pinSet() ? 'chalu' : 'band') + '</button>' +
     '<button class="btn add" onclick="exportBackup()">Backup file download karo</button>');
 }
 async function saveSettings() {
