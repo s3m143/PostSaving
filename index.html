@@ -17,6 +17,10 @@
 </header>
 <main id="view"><div id="loading">Loading...</div></main>
 <nav id="nav"></nav>
+<div id="lock"><div class="lockbox"><div class="lk-title">Post Office Accounts</div><div class="lk-sub" id="lk_msg">PIN daalo</div>
+  <div class="dots" id="lk_dots"></div><div class="pad" id="lk_pad"></div>
+  <button class="lk-forgot" onclick="lkForgot()">PIN bhool gaye?</button><div id="lk_rec"></div></div></div>
+<script>try{if(localStorage.getItem('pos_pin'))document.getElementById('lock').classList.add('show')}catch(e){}</script>
 <div id="ov" onclick="if(event.target===this)closeModal()"><div id="sheet"></div></div>
 <div id="toast"></div>
 
@@ -25,7 +29,9 @@
 <script src="db.js"></script>
 <script src="core.js"></script>
 <script src="calc.js"></script>
+<script src="lock.js"></script>
 <script src="ui-screens.js"></script>
+<script src="ui-lock.js"></script>
 <script src="ui-forms.js"></script>
 </body>
 </html>
